@@ -72,32 +72,9 @@ export async function POST(request: Request) {
         return NextResponse.json({ ok: false, error: "账号或密码错误。" }, { status: 401 });
       }
     } else {
-      if (!activationCode) {
-        return NextResponse.json({ ok: false, error: "首次使用该账号需要填写激活码。" }, { status: 400 });
-      }
+     typescript
       const displayName = cleanAccountText(record.displayName, 80) || username;
-      try {
-        // Atomic: claim the code + create the account in one locked transaction
-        // so concurrent first-time registrations can't over-redeem a code.
-        user = await registerAccountWithCode({ username, password, displayName, activationCode });
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        if (message !== ACTIVATION_RPC_MISSING) {
-          // 无效激活码也计入失败:防止拿注册接口枚举激活码
-          recordLoginFailure(clientIp);
-          return NextResponse.json({ ok: false, error: message }, { status: 400 });
-        }
-        // RPC not installed yet (account-supabase.sql not run): fall back to the
-        // legacy non-atomic flow so registration keeps working.
-        try {
-          await validateActivationCode(activationCode);
-        } catch (legacyErr) {
-          recordLoginFailure(clientIp);
-          throw legacyErr;
-        }
-        user = await createUser({ username, password, displayName });
-        await markActivationCodeUsed(activationCode, cleanAccountText(user.id, 120));
-      }
+      user = await createUser({ username, password, displayName });
     }
 
     const publicAccount = toPublicAccount(user);
