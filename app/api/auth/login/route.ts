@@ -3,18 +3,14 @@ import { NextResponse } from "next/server";
 import {
   ACCOUNT_SESSION_COOKIE,
   ACCOUNT_SESSION_MAX_AGE_SECONDS,
-  ACTIVATION_RPC_MISSING,
   cleanAccountText,
   createSession,
   createUser,
   findUserByUsername,
   isValidUsername,
-  markActivationCodeUsed,
   normalizeUsername,
-  registerAccountWithCode,
   toPublicAccount,
   touchUserLogin,
-  validateActivationCode,
   verifyPassword,
 } from "@/lib/server/account-auth";
 import { ACCOUNT_GATE_COOKIE } from "@/lib/account-cookie-constants";
@@ -43,7 +39,6 @@ export async function POST(request: Request) {
     const record = body && typeof body === "object" ? body as Record<string, unknown> : {};
     const username = normalizeUsername(record.username);
     const password = cleanAccountText(record.password, 120);
-    const activationCode = cleanAccountText(record.activationCode, 120);
 
     if (!isValidUsername(username)) {
       return NextResponse.json({ ok: false, error: "账号需为 3-40 位字母、数字、下划线、邮箱符号、点或短横线。" }, { status: 400 });
@@ -72,7 +67,6 @@ export async function POST(request: Request) {
         return NextResponse.json({ ok: false, error: "账号或密码错误。" }, { status: 401 });
       }
     } else {
-     typescript
       const displayName = cleanAccountText(record.displayName, 80) || username;
       user = await createUser({ username, password, displayName });
     }
